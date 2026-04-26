@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Voltash Car Race 🏎️</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-family:sans-serif;padding:12px 8px;overflow-x:hidden;}
+h1{color:#fff;font-size:28px;font-weight:800;background:linear-gradient(90deg,#f39c12,#e74c3c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.sub{color:rgba(255,255,255,0.5);font-size:13px;margin-bottom:20px;}
+canvas{border-radius:16px;border:2px solid rgba(255,255,255,0.15);max-width:100%;display:block;}
+.btn{padding:13px 32px;border-radius:13px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:transform .15s;}
+.btn:active{transform:scale(0.96);}
+.btn-start{background:linear-gradient(90deg,#f39c12,#e74c3c);color:#fff;}
+.btn-green{background:linear-gradient(90deg,#2ecc71,#27ae60);color:#fff;}
+.btn-ghost{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;}
+.score-bar{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;justify-content:center;}
+.score-pill{background:rgba(0,0,0,0.4);border-radius:10px;padding:4px 12px;display:flex;align-items:center;gap:6px;color:#fff;font-size:12px;font-weight:600;}
+.dot{width:10px;height:10px;border-radius:2px;}
+.ctrl-row{display:flex;gap:12px;margin-top:10px;flex-wrap:wrap;justify-content:center;}
+.ctrl-pad{background:rgba(0,0,0,0.35);border-radius:14px;padding:10px 12px;}
+.ctrl-label{color:rgba(255,255,255,0.5);font-size:11px;font-weight:600;text-align:center;margin-bottom:6px;}
+.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px;}
+.dpad-btn{border-radius:9px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;}
+.dpad-btn:active{background:rgba(255,255,255,0.25);}
+.result-card{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px 16px;margin-bottom:10px;display:flex;align-items:center;gap:12px;width:100%;max-width:340px;}
+.result-card.gold{background:rgba(243,156,18,0.15);border-color:rgba(243,156,18,0.4);}
+.car-bar{width:14px;height:26px;border-radius:4px;}
+.result-info{flex:1;text-align:left;}
+.result-name{color:#fff;font-weight:700;font-size:15px;}
+.result-score{color:rgba(255,255,255,0.5);font-size:12px;}
+.winner-tag{color:#f39c12;font-size:12px;font-weight:700;}
+#menu,#game,#result{display:none;flex-direction:column;align-items:center;width:100%;}
+.pc-hint{background:rgba(255,255,255,0.06);border-radius:12px;padding:12px 16px;max-width:320px;margin-top:16px;text-align:left;}
+.pc-hint-title{color:#f39c12;font-size:12px;font-weight:600;margin-bottom:6px;}
+.pc-hint-row{color:rgba(255,255,255,0.55);font-size:12px;margin-bottom:3px;}
+.pc-hint-row span{color:#fff;font-weight:600;}
+.player-sel{display:flex;gap:10px;justify-content:center;margin-bottom:20px;}
+.psel-btn{width:64px;height:64px;border-radius:14px;border:2px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:24px;font-weight:700;cursor:pointer;transition:all .2s;}
+.psel-btn.active{border-color:#f39c12;background:rgba(243,156,18,0.18);}
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="menu">
+  <div style="font-size:52px;margin-bottom:6px;">🏎️</div>
+  <h1>VOLTASH RACE</h1>
+  <div class="sub">Obstacle Course Challenge</div>
+  <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-bottom:10px;">कितने खिलाड़ी?</div>
+  <div class="player-sel">
+    <button class="psel-btn active" id="psel2" onclick="selPlayers(2)">2</button>
+    <button class="psel-btn" id="psel3" onclick="selPlayers(3)">3</button>
+  </div>
+  <button class="btn btn-start" onclick="startGame()">🚀 START RACE</button>
+  <div class="pc-hint">
+    <div class="pc-hint-title">⌨️ Keyboard Controls</div>
+    <div class="pc-hint-row"><span>Player 1:</span> Arrow Keys ↑↓←→</div>
+    <div class="pc-hint-row"><span>Player 2:</span> W A S D</div>
+    <div class="pc-hint-row"><span>Player 3:</span> I J K L</div>
+    <div style="color:rgba(255,255,255,0.35);font-size:11px;margin-top:8px;">📱 Mobile पर नीचे touch buttons हैं</div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="score-bar" id="scorebar"></div>
+  <canvas id="c" width="360" height="580"></canvas>
+  <div class="ctrl-row" id="ctrlrow"></div>
+</div>
+
+<!-- RESULT -->
+<div id="result">
+  <div style="font-size:44px;margin-bottom:6px;">🏁</div>
+  <h1>Race Finished!</h1>
+  <div class="sub" style="margin-bottom:20px;">Final Results</div>
+  <div id="resultCards" style="width:100%;display:flex;flex-direction:column;align-items:center;"></div>
+  <div style="display:flex;gap:10px;margin-top:16px;">
+    <button class="btn btn-green" onclick="startGame()">🔄 फिर खेलें</button>
+    <button class="btn btn-ghost" onclick="showMenu()">🏠 Menu</button>
+  </div>
+</div>
+
+<script>
+const CAR_COLORS=["#e74c3c","#3498db","#2ecc71"];
+const OBSTACLES=["🪨","🛢️","⚠️","🚧","🔩"];
+const CW=360,CH=580,RL=40,RR=320,RW=280,LW=70;
+let playerCount=2,cars=[],obs=[],coins=[],worldY=0,totalDist=0,raceLen=3200,running=false,finished=[];
+let keys={},animId,startT,bgLines=[],grassLines=[];
+const CTRL=[
+  {up:"ArrowUp",down:"ArrowDown",left:"ArrowLeft",right:"ArrowRight"},
+  {up:"KeyW",down:"KeyS",left:"KeyA",right:"KeyD"},
+  {up:"KeyI",down:"KeyK",left:"KeyJ",right:"KeyL"}
+];
+const ctx=document.getElementById("c").getContext("2d");
+
+function show(id){["menu","game","result"].forEach(s=>{document.getElementById(s).style.display=s===id?"flex":"none";});}
+function showMenu(){show("menu");}
+function selPlayers(n){playerCount=n;document.getElementById("psel2").className="psel-btn"+(n===2?" active":"");document.getElementById("psel3").className="psel-btn"+(n===3?" active":"");}
+
+function initCars(n){
+  return Array.from({length:n},(_,i)=>({
+    id:i,x:RL+LW*i+LW/2-14,y:CH-90-i*25,speed:0,score:0,alive:true,finished:false
+  }));
+}
+function genObs(n){return Array.from({length:n},(_,i)=>({id:Math.random(),x:RL+Math.random()*(RW-28),y:-60-i*85,type:OBSTACLES[Math.floor(Math.random()*OBSTACLES.length)],sz:26+Math.floor(Math.random()*8)}));}
+function genCoins(n){return Array.from({length:n},(_,i)=>({id:Math.random(),x:RL+10+Math.random()*(RW-28),y:-40-i*100}));}
+
+function buildScoreBar(){
+  const sb=document.getElementById("scorebar");
+  sb.innerHTML=cars.map((c,i)=>`<div class="score-pill"><div class="dot" style="background:${CAR_COLORS[i]}"></div>P${i+1} <span id="sc${i}">0</span> 🪙</div>`).join("");
+}
+
+function buildControls(){
+  const cr=document.getElementById("ctrlrow");
+  cr.innerHTML=Array.from({length:playerCount},(_,i)=>`
+  <div class="ctrl-pad">
+    <div class="ctrl-label" style="color:${CAR_COLORS[i]}">P${i+1}</div>
+    <div class="dpad">
+      <div></div>
+      <button class="dpad-btn" ontouchstart="tk(${i},'up',1)" ontouchend="tk(${i},'up',0)" onmousedown="tk(${i},'up',1)" onmouseup="tk(${i},'up',0)">▲</button>
+      <div></div>
+      <button class="dpad-btn" ontouchstart="tk(${i},'left',1)" ontouchend="tk(${i},'left',0)" onmousedown="tk(${i},'left',1)" onmouseup="tk(${i},'left',0)">◀</button>
+      <button class="dpad-btn" ontouchstart="tk(${i},'down',1)" ontouchend="tk(${i},'down',0)" onmousedown="tk(${i},'down',1)" onmouseup="tk(${i},'down',0)">▼</button>
+      <button class="dpad-btn" ontouchstart="tk(${i},'right',1)" ontouchend="tk(${i},'right',0)" onmousedown="tk(${i},'right',1)" onmouseup="tk(${i},'right',0)">▶</button>
+    </div>
+  </div>`).join("");
+}
+
+function tk(p,d,v){keys[CTRL[p][d]]=!!v;}
+
+function startGame(){
+  cancelAnimationFrame(animId);
+  cars=initCars(playerCount);
+  obs=genObs(16);
+  coins=genCoins(12);
+  worldY=0;totalDist=0;running=true;finished=[];
+  bgLines=Array.from({length:12},(_,i)=>({y:i*52}));
+  grassLines=Array.from({length:10},(_,i)=>({y:i*75}));
+  startT=Date.now();
+  buildScoreBar();buildControls();
+  show("game");
+  loop();
+}
+
+function loop(){
+  if(!running)return;
+  const active=cars.filter(c=>c.alive&&!c.finished);
+  const avgSpd=active.reduce((a,c)=>a+c.speed,0)/Math.max(1,active.length);
+  const ws=Math.max(2,avgSpd*0.55+1.8);
+
+  cars.forEach((car,i)=>{
+    if(!car.alive||car.finished)return;
+    const c=CTRL[i];
+    if(keys[c.up])car.speed=Math.min(6.5,car.speed+0.2);
+    else if(keys[c.down])car.speed=Math.max(0,car.speed-0.25);
+    else car.speed=Math.max(0,car.speed-0.07);
+    if(keys[c.left])car.x=Math.max(RL+2,car.x-3.4);
+    if(keys[c.right])car.x=Math.min(RR-28-2,car.x+3.4);
+    car.y-=car.speed*0.35;
+    if(car.y<55)car.y=55;
+    if(car.y>CH-38)car.y=CH-38;
+    car.score+=car.speed*0.09;
+    const el=document.getElementById("sc"+i);
+    if(el)el.textContent=Math.floor(car.score);
+  });
+
+  worldY+=ws;totalDist+=ws;
+  bgLines.forEach(l=>{l.y+=ws;if(l.y>CH)l.y-=CH;});
+  grassLines.forEach(l=>{l.y+=ws;if(l.y>CH+40)l.y-=CH+40;});
+
+  obs.forEach(o=>{
+    o.y+=ws;
+    if(o.y>CH+40){o.y=-60-Math.random()*80;o.x=RL+Math.random()*(RW-28);o.type=OBSTACLES[Math.floor(Math.random()*OBSTACLES.length)];}
+    cars.forEach(car=>{
+      if(!car.alive||car.finished)return;
+      if(car.x<o.x+24&&car.x+28>o.x&&car.y<o.y+24&&car.y+44>o.y)car.speed=Math.max(0,car.speed-2.8);
+    });
+  });
+
+  coins=coins.filter(cn=>{
+    cn.y+=ws;
+    if(cn.y>CH+20){cn.y=-40-Math.random()*80;cn.x=RL+10+Math.random()*(RW-28);return true;}
+    let picked=false;
+    cars.forEach(car=>{
+      if(!car.alive||car.finished)return;
+      if(car.x<cn.x+14&&car.x+28>cn.x&&car.y<cn.y+14&&car.y+44>cn.y){car.score+=50;picked=true;}
+    });
+    return !picked;
+  });
+
+  if(totalDist>=raceLen){
+    running=false;cars.forEach(c=>{if(!c.finished)c.finished=true;});
+    draw();showResult();return;
+  }
+  draw();
+  animId=requestAnimationFrame(loop);
+}
+
+function draw(){
+  ctx.clearRect(0,0,CW,CH);
+  // grass
+  ctx.fillStyle="#2d5a1b";ctx.fillRect(0,0,CW,CH);
+  grassLines.forEach(l=>{ctx.fillStyle="#265018";ctx.fillRect(0,l.y,CW,16);});
+  // road
+  ctx.fillStyle="#444";ctx.fillRect(RL,0,RW,CH);
+  // lanes
+  ctx.strokeStyle="rgba(255,255,255,0.5)";ctx.setLineDash([20,18]);ctx.lineWidth=2;
+  for(let i=1;i<4;i++){const lx=RL+LW*i;bgLines.forEach(l=>{ctx.beginPath();ctx.moveTo(lx,l.y);ctx.lineTo(lx,l.y+26);ctx.stroke();});}
+  ctx.setLineDash([]);
+  // edges
+  ctx.strokeStyle="#fff";ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(RL,0);ctx.lineTo(RL,CH);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(RR,0);ctx.lineTo(RR,CH);ctx.stroke();
+  // finish
+  const fy=CH-totalDist+raceLen-10;
+  if(fy>0&&fy<CH){
+    for(let bx=0;bx<RW;bx+=14){const row=Math.floor(bx/14)%2;ctx.fillStyle=row===0?"#fff":"#000";ctx.fillRect(RL+bx,fy,14,14);ctx.fillStyle=row===0?"#000":"#fff";ctx.fillRect(RL+bx,fy+14,14,14);}
+    ctx.fillStyle="#f1c40f";ctx.font="bold 13px sans-serif";ctx.textAlign="center";ctx.fillText("🏁 FINISH",CW/2,fy-6);
+  }
+  // coins
+  coins.forEach(c=>{ctx.font="16px sans-serif";ctx.textAlign="center";ctx.fillText("🪙",c.x+8,c.y+14);});
+  // obs
+  obs.forEach(o=>{ctx.font=o.sz+"px sans-serif";ctx.textAlign="center";ctx.fillText(o.type,o.x+14,o.y+o.sz);});
+  // progress
+  const prog=Math.min(1,totalDist/raceLen);
+  ctx.fillStyle="rgba(0,0,0,0.5)";ctx.fillRect(8,8,82,10);
+  ctx.fillStyle="#2ecc71";ctx.fillRect(8,8,82*prog,10);
+  ctx.strokeStyle="#fff";ctx.lineWidth=1;ctx.strokeRect(8,8,82,10);
+  ctx.fillStyle="#fff";ctx.font="9px sans-serif";ctx.textAlign="left";ctx.fillText(Math.floor(prog*100)+"%",94,17);
+  // cars
+  cars.forEach((car,i)=>{
+    if(!car.alive)return;
+    ctx.fillStyle="rgba(0,0,0,0.2)";ctx.beginPath();ctx.ellipse(car.x+14+3,car.y+40,14,5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=CAR_COLORS[i];ctx.beginPath();ctx.roundRect(car.x,car.y,28,44,6);ctx.fill();
+    ctx.fillStyle="rgba(180,220,255,0.75)";ctx.beginPath();ctx.roundRect(car.x+4,car.y+6,20,12,3);ctx.fill();
+    ctx.fillStyle="#222";
+    [[car.x-3,car.y+8],[car.x+25,car.y+8],[car.x-3,car.y+28],[car.x+25,car.y+28]].forEach(([wx,wy])=>{ctx.beginPath();ctx.roundRect(wx,wy,6,10,2);ctx.fill();});
+    ctx.fillStyle="#fff";ctx.font="bold 9px sans-serif";ctx.textAlign="center";ctx.fillText("P"+(i+1),car.x+14,car.y-4);
+  });
+}
+
+function showResult(){
+  const sorted=[...cars].sort((a,b)=>b.score-a.score);
+  const medals=["🥇","🥈","🥉"];
+  document.getElementById("resultCards").innerHTML=sorted.map((car,rank)=>`
+    <div class="result-card ${rank===0?"gold":""}">
+      <div style="font-size:26px">${medals[rank]||"🏅"}</div>
+      <div class="car-bar" style="background:${CAR_COLORS[car.id]}"></div>
+      <div class="result-info">
+        <div class="result-name">Player ${car.id+1}</div>
+        <div class="result-score">Score: ${Math.floor(car.score)} pts</div>
+      </div>
+      ${rank===0?'<div class="winner-tag">WINNER! 🎉</div>':''}
+    </div>`).join("");
+  show("result");
+}
+
+window.addEventListener("keydown",e=>keys[e.code]=true);
+window.addEventListener("keyup",e=>keys[e.code]=false);
+window.addEventListener("contextmenu",e=>e.preventDefault());
+show("menu");
+</script>
+</body>
+</html>
